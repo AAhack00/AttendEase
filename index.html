@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AttendEase</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at top left, #0f172a, #1e293b, #0f172a);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+    body::before, body::after {
+      content: "";
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      background: rgba(59, 130, 246, 0.15);
+      top: -100px;
+      left: -100px;
+      animation: float 12s infinite alternate ease-in-out;
+    }
+    body::after {
+      background: rgba(16, 185, 129, 0.15);
+      bottom: -120px;
+      right: -100px;
+      left: auto;
+      animation-duration: 15s;
+    }
+    @keyframes float {
+      from { transform: translateY(0px) translateX(0px); }
+      to { transform: translateY(40px) translateX(40px); }
+    }
+    .card, .dashboard {
+      background: rgba(40, 55, 85, 0.95);
+      border-radius: 18px;
+      padding: 30px;
+      width: 450px;
+      text-align: center;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.7),
+                  0 0 12px rgba(96,165,250,0.2);
+      backdrop-filter: blur(8px);
+      position: relative;
+      z-index: 10;
+      display: none;
+    }
+    .active { display: block; }
+    h1 { color: #60a5fa; margin-bottom: 15px; }
+    h2 { color: #34d399; margin-bottom: 15px; }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: 0.3s;
+      color: white;
+    }
+    .btn-blue { background: #2563eb; }
+    .btn-blue:hover { background: #1d4ed8; box-shadow: 0 0 15px rgba(37,99,235,0.6); }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; box-shadow: 0 0 15px rgba(34,197,94,0.6); }
+    .btn-gray { background: #475569; }
+    .btn-gray:hover { background: #334155; }
+    .input-box { margin: 12px 0; text-align: left; }
+    .input-box label { font-size: 14px; color: #cbd5e1; display: block; margin-bottom: 5px; }
+    .input-box input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #1e293b;
+      color: #f8fafc;
+      outline: none;
+      transition: border 0.2s, box-shadow 0.2s;
+    }
+    .input-box input:focus {
+      border: 1px solid #60a5fa;
+      box-shadow: 0 0 6px rgba(96,165,250,0.4);
+    }
+    .link { font-size: 14px; color: #60a5fa; cursor: pointer; text-decoration: underline; }
+    .link:hover { color: #3b82f6; }
+    .qr-box img { width: 160px; height: 160px; }
+    .attendance-list { margin-top: 15px; text-align: left; max-height: 200px; overflow-y: auto; }
+    .attendance-list p { margin: 5px 0; font-size: 14px; background: #1e293b; padding: 8px; border-radius: 6px; }
+    .attendance-stats { margin-top: 20px; text-align: left; }
+    .attendance-stats p { margin: 6px 0; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <!-- Home -->
+  <div class="card active" id="home">
+    <h1>AttendEase</h1>
+    <p>Choose your role to continue</p>
+    <button class="btn btn-blue" onclick="showForm('login-student')">Student</button>
+    <button class="btn btn-green" onclick="showForm('login-teacher')">Teacher</button>
+  </div>
+
+  <!-- Student Login -->
+  <div class="card" id="login-student">
+    <h2>Student Login</h2>
+    <div class="input-box"><label>Student ID</label><input type="text" id="lsId"></div>
+    <div class="input-box"><label>Password</label><input type="password" id="lsPass"></div>
+    <button class="btn btn-blue" onclick="loginStudent()">Login</button>
+    <p>New here? <span class="link" onclick="showForm('signup-student')">Sign Up</span></p>
+    <button class="btn btn-gray" onclick="showForm('home')">← Back</button>
+  </div>
+
+  <!-- Teacher Login -->
+  <div class="card" id="login-teacher">
+    <h2>Teacher Login</h2>
+    <div class="input-box"><label>Teacher ID</label><input type="text" id="ltId"></div>
+    <div class="input-box"><label>Password</label><input type="password" id="ltPass"></div>
+    <button class="btn btn-green" onclick="loginTeacher()">Login</button>
+    <p>New here? <span class="link" onclick="showForm('signup-teacher')">Sign Up</span></p>
+    <button class="btn btn-gray" onclick="showForm('home')">← Back</button>
+  </div>
+
+  <!-- Student Signup -->
+  <div class="card" id="signup-student">
+    <h2>Student Sign Up</h2>
+    <div class="input-box"><label>Name</label><input type="text" id="ssName"></div>
+    <div class="input-box"><label>Class</label><input type="text" id="ssClass"></div>
+    <div class="input-box"><label>Roll No</label><input type="text" id="ssRoll"></div>
+    <div class="input-box"><label>Student ID</label><input type="text" id="ssId"></div>
+    <div class="input-box"><label>Password</label><input type="password" id="ssPass"></div>
+    <button class="btn btn-blue" onclick="signupStudent()">Sign Up</button>
+    <button class="btn btn-gray" onclick="showForm('login-student')">← Back</button>
+  </div>
+
+  <!-- Teacher Signup -->
+  <div class="card" id="signup-teacher">
+    <h2>Teacher Sign Up</h2>
+    <div class="input-box"><label>Name</label><input type="text" id="stName"></div>
+    <div class="input-box"><label>Teacher ID</label><input type="text" id="stId"></div>
+    <div class="input-box"><label>Password</label><input type="password" id="stPass"></div>
+    <button class="btn btn-green" onclick="signupTeacher()">Sign Up</button>
+    <button class="btn btn-gray" onclick="showForm('login-teacher')">← Back</button>
+  </div>
+
+  <!-- Student Dashboard -->
+  <div class="dashboard" id="student-dashboard">
+    <h1>Student Dashboard</h1>
+    <p><strong>Name:</strong> <span id="dStudentName"></span></p>
+    <p><strong>Class:</strong> <span id="dStudentClass"></span></p>
+    <p><strong>Roll No:</strong> <span id="dStudentRoll"></span></p>
+    <p><strong>Student ID:</strong> <span id="dStudentId"></span></p>
+    <div class="qr-box"><img id="qrCode" alt="QR Code"></div>
+    <div class="attendance-stats">
+      <h2>Attendance</h2>
+      <p>Total: <span id="attTotal">0%</span></p>
+    </div>
+    <button class="btn btn-gray" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Teacher Dashboard -->
+  <div class="dashboard" id="teacher-dashboard">
+    <h1>Teacher Dashboard</h1>
+    <p><strong>Name:</strong> <span id="dTeacherName"></span></p>
+    <p><strong>Teacher ID:</strong> <span id="dTeacherId"></span></p>
+    <div class="input-box"><label>Date</label><input type="date" id="attDate"></div>
+    <div class="input-box"><label>Class</label><input type="text" id="attClass"></div>
+    <h2>Scan Student QR</h2>
+    <div id="reader" style="width:100%;"></div>
+
+    <!-- NEW Start/Stop buttons -->
+    <div style="margin-top:10px;">
+      <button class="btn btn-green" onclick="startScanner()">Start Scanning</button>
+      <button class="btn btn-gray" onclick="stopScanner()">Stop Scanning</button>
+    </div>
+
+    <div class="attendance-list" id="attendanceList"></div>
+    <button class="btn btn-green" onclick="downloadExcel()">Download Excel</button>
+    <button class="btn btn-gray" onclick="logout()">Logout</button>
+  </div>
+
+  <script>
+    let attendanceData = [];
+    let html5QrCode; // scanner instance
+
+    function showForm(id){
+      document.querySelectorAll('.card, .dashboard').forEach(div => div.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    // Save multiple students
+    function signupStudent(){
+      let students = JSON.parse(localStorage.getItem("students")) || [];
+      let s = {name: ssName.value, class: ssClass.value, roll: ssRoll.value, id: ssId.value, pass: ssPass.value};
+      students.push(s);
+      localStorage.setItem("students", JSON.stringify(students));
+      alert("Student Registered ✅");
+      showForm("login-student");
+    }
+
+    // Save multiple teachers
+    function signupTeacher(){
+      let teachers = JSON.parse(localStorage.getItem("teachers")) || [];
+      let t = {name: stName.value, id: stId.value, pass: stPass.value};
+      teachers.push(t);
+      localStorage.setItem("teachers", JSON.stringify(teachers));
+      alert("Teacher Registered ✅");
+      showForm("login-teacher");
+    }
+
+    function loginStudent(){
+      let students = JSON.parse(localStorage.getItem("students")) || [];
+      let s = students.find(u => u.id===lsId.value && u.pass===lsPass.value);
+      if(s){
+        dStudentName.textContent = s.name;
+        dStudentClass.textContent = s.class;
+        dStudentRoll.textContent = s.roll;
+        dStudentId.textContent = s.id;
+        let qrData = JSON.stringify({name:s.name,class:s.class,roll:s.roll,id:s.id});
+        qrCode.src = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(qrData);
+        updateAttendanceStats(s.id);
+        showForm("student-dashboard");
+      } else alert("❌ Wrong ID/Password");
+    }
+
+    function loginTeacher(){
+      let teachers = JSON.parse(localStorage.getItem("teachers")) || [];
+      let t = teachers.find(u => u.id===ltId.value && u.pass===ltPass.value);
+      if(t){
+        dTeacherName.textContent = t.name;
+        dTeacherId.textContent = t.id;
+        showForm("teacher-dashboard");
+      } else alert("❌ Wrong ID/Password");
+    }
+
+    function logout(){ showForm("home"); }
+
+    // Attendance stats for student
+    function updateAttendanceStats(studentId){
+      let records = JSON.parse(localStorage.getItem("attendanceRecords")) || [];
+      let total = records.filter(r=>r.id===studentId).length;
+      document.getElementById("attTotal").textContent = total+"%";
+    }
+
+    // Start QR Scanner
+    function startScanner(){
+      if (html5QrCode) return; // already running
+      html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" }, { fps: 10, qrbox: 200 },
+        (decodedText) => {
+          let data = JSON.parse(decodedText);
+          let date = attDate.value || new Date().toISOString().split("T")[0];
+          let className = attClass.value || "Unknown";
+          let time = new Date().toLocaleTimeString(); // timestamp
+
+          let record = {...data, date, className, time};
+          attendanceData.push(record);
+
+          // Save to localStorage
+          let records = JSON.parse(localStorage.getItem("attendanceRecords")) || [];
+          records.push(record);
+          localStorage.setItem("attendanceRecords", JSON.stringify(records));
+
+          let p = document.createElement("p");
+          p.textContent = `${data.name} | ${data.class} | Roll: ${data.roll} | ID: ${data.id} | ${date} | Class: ${className} | Time: ${time}`;
+          attendanceList.appendChild(p);
+        },
+        (error) => {}
+      );
+    }
+
+    // Stop QR Scanner
+    function stopScanner(){
+      if (html5QrCode) {
+        html5QrCode.stop().then(() => {
+          html5QrCode.clear();
+          html5QrCode = null;
+        }).catch(err => console.error("Stop failed", err));
+      }
+    }
+
+    // Excel Download
+    function downloadExcel(){
+      let ws = XLSX.utils.json_to_sheet(attendanceData);
+      let wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+      XLSX.writeFile(wb, "attendance.xlsx");
+    }
+  </script>
+</body>
+</html>
